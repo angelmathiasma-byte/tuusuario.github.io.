@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONDA VIVA · Base de datos</title>
+<style>
+  :root{
+    --bg:#0d0b1f;
+    --bg2:#161233;
+    --card:rgba(252, 1, 1, 0.055);
+    --stroke:rgba(255,255,255,.13);
+    --txt:#f4f2ff;
+    --muted:#b3adcf;
+    --accent:#ffbb00;
+    --accent2:#ff5100;
+    --accent3:#7a260c;
+    --ok:#34d399;
+    --warn:#fbbf24;
+    --bad:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--txt);
+    background:
+      radial-gradient(900px 520px at 10% -5%,rgba(124,92,255,.3),transparent 62%),
+      radial-gradient(800px 500px at 95% 5%,rgba(255,92,174,.22),transparent 60%),
+      linear-gradient(170deg,var(--bg),var(--bg2));
+    background-attachment:fixed;
+    min-height:100vh;
+    padding:36px 20px 80px;
+    line-height:1.55;
+  }
+  .container{max-width:1180px;margin:0 auto}
+
+  /* ---------- Encabezado ---------- */
+  header.top{
+    text-align:center;
+    margin-bottom:34px;
+  }
+  header.top .logo{
+    font-size:clamp(28px,5vw,44px);
+    font-weight:800;
+    letter-spacing:.04em;
+    margin:0;
+    background:linear-gradient(90deg,var(--accent3),var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  header.top p{color:var(--muted);margin:8px 0 0;font-size:15px}
+
+  /* ---------- Tarjetas ---------- */
+  section.card{
+    background:var(--card);
+    border:1px solid var(--stroke);
+    border-radius:20px;
+    padding:28px;
+    margin-bottom:26px;
+    backdrop-filter:blur(12px);
+    box-shadow:0 18px 50px rgba(0,0,0,.32);
+  }
+  section.card > h2{
+    margin:0 0 20px;
+    font-size:19px;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--stroke);
+  }
+  section.card > h2::before{
+    content:"";
+    width:5px;height:22px;border-radius:3px;
+    background:linear-gradient(180deg,var(--accent3),var(--accent2));
+  }
+
+  /* ---------- Formulario ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:16px;
+  }
+  .field{display:flex;flex-direction:column;gap:7px}
+  .field.full{grid-column:1/-1}
+  .suggestion-box{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    padding:14px 16px;border:1px solid rgba(255,187,0,.38);border-radius:12px;
+    background:rgba(255,187,0,.08);font-size:14.5px;
+  }
+  .suggestion-box strong{color:var(--accent);margin-right:6px}
+  .suggestion-box[hidden],.suggestion-box button[hidden]{display:none}
+  label{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  label .req{color:var(--accent2)}
+  input,select,textarea{
+    font:inherit;
+    font-size:15px;
+    color:var(--txt);
+    background:rgba(255,255,255,.06);
+    border:1px solid var(--stroke);
+    border-radius:11px;
+    padding:11px 13px;
+    width:100%;
+    transition:border-color .15s,box-shadow .15s,background .15s;
+  }
+  textarea{resize:vertical;min-height:88px}
+  input::placeholder,textarea::placeholder{color:rgba(244,242,255,.35)}
+  input:focus,select:focus,textarea:focus{
+    outline:none;
+    border-color:var(--accent);
+    background:rgba(255,255,255,.09);
+    box-shadow:0 0 0 3px rgba(124,92,255,.3);
+  }
+  select option{background:#1b1740;color:#fff}
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator{filter:invert(.85)}
+
+  /* ---------- Botones ---------- */
+  .btn{
+    font:inherit;font-size:15px;font-weight:600;
+    padding:12px 22px;
+    border-radius:12px;
+    border:1px solid var(--stroke);
+    background:rgba(255,255,255,.08);
+    color:var(--txt);
+    cursor:pointer;
+    transition:transform .15s,filter .15s,box-shadow .15s,background .15s;
+  }
+  .btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.13)}
+  .btn:focus-visible{outline:3px solid var(--accent3);outline-offset:3px}
+  .btn.primary{
+    background:linear-gradient(120deg,var(--accent),var(--accent2));
+    border-color:transparent;color:#fff;
+    box-shadow:0 12px 28px rgba(124,92,255,.42);
+  }
+  .btn.primary:hover{filter:brightness(1.08);box-shadow:0 16px 34px rgba(255,92,174,.45)}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:#ffe3e3;border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.14)}
+  .btn.danger:hover{background:rgba(248,113,113,.24)}
+  .btn.small{padding:8px 14px;font-size:13.5px;border-radius:10px}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .actions.right{justify-content:flex-end}
+
+  /* ---------- Vista previa ---------- */
+  .preview{
+    margin-top:24px;
+    border:1px dashed var(--stroke);
+    border-radius:14px;
+    padding:18px;
+    background:rgba(255,255,255,.03);
+  }
+  .preview h3{
+    margin:0 0 12px;font-size:13px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.14em;color:var(--accent3);
+  }
+  .preview .rows{display:grid;gap:8px}
+  .preview .row{display:flex;gap:10px;font-size:14.5px}
+  .preview .row b{color:var(--muted);font-weight:600;min-width:130px}
+
+  /* ---------- Avisos ---------- */
+  .alert{
+    display:none;
+    border-radius:13px;
+    padding:14px 18px;
+    margin-bottom:18px;
+    font-size:14.5px;
+    font-weight:600;
+    border:1px solid rgba(251,191,36,.45);
+    background:rgba(251,191,36,.13);
+    color:#ffe9b8;
+  }
+
+  /* ---------- Tablas ---------- */
+  .table-scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--stroke)}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:620px}
+  thead th{
+    position:sticky;top:0;
+    background:rgba(124,92,255,.28);
+    backdrop-filter:blur(6px);
+    text-align:left;
+    font-size:12.5px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:#e8e4ff;
+    padding:13px 14px;
+    white-space:nowrap;
+  }
+  tbody td{padding:12px 14px;border-top:1px solid var(--stroke);vertical-align:top}
+  tbody tr{transition:background .14s}
+  tbody tr:nth-child(even){background:rgba(255,255,255,.028)}
+  tbody tr:hover{background:rgba(124,92,255,.14)}
+  td.empty{text-align:center;color:var(--muted);padding:26px;font-style:italic}
+
+  /* ---------- Etiquetas de estado ---------- */
+  .pill{
+    display:inline-block;
+    padding:4px 12px;
+    border-radius:999px;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.02em;
+    white-space:nowrap;
+  }
+  .pill.cubierto{background:rgba(52,211,153,.18);color:#a7f3d0;border:1px solid rgba(52,211,153,.45)}
+  .pill.pendiente{background:rgba(251,191,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.45)}
+  .pill.cancelado{background:rgba(248,113,113,.18);color:#fecaca;border:1px solid rgba(248,113,113,.45)}
+  .pill.otro{background:rgba(34,211,238,.18);color:#a5f3fc;border:1px solid rgba(34,211,238,.45)}
+
+  /* ---------- Métricas ---------- */
+  .metrics{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:18px;
+  }
+  .metric{
+    background:linear-gradient(150deg,rgba(124,92,255,.24),rgba(255,92,174,.15));
+    border:1px solid var(--stroke);
+    border-radius:16px;
+    padding:22px;
+    text-align:center;
+  }
+  .metric .k{font-size:12.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700}
+  .metric .v{font-size:38px;font-weight:800;margin-top:8px;line-height:1.1}
+
+  /* ---------- Filtros ---------- */
+  .filters{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:16px;
+    align-items:end;
+  }
+
+  /* ---------- Gráficas ---------- */
+  .chart-row{display:grid;gap:10px}
+  .chart-row .bar-line{display:flex;align-items:center;gap:12px;font-size:14px}
+  .chart-row .bar-line .name{min-width:150px;color:var(--muted);font-weight:600}
+  .chart-row .bar-track{flex:1;height:16px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+  .chart-row .bar-fill{
+    height:100%;border-radius:999px;
+    background:linear-gradient(90deg,var(--accent3),var(--accent));
+    transition:width .5s ease;
+  }
+  .chart-row .bar-val{min-width:60px;text-align:right;font-weight:700}
+
+  /* ---------- Administración ---------- */
+  .admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+  .admin-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+  .admin-list li{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 14px;border-radius:11px;
+    background:rgba(255,255,255,.05);border:1px solid var(--stroke);
+    font-size:14.5px;
+  }
+  .admin-list li button{
+    background:transparent;border:none;color:#fecaca;cursor:pointer;font-size:16px;line-height:1;
+    padding:4px 8px;border-radius:8px;
+  }
+  .admin-list li button:hover{background:rgba(248,113,113,.2)}
+  .inline-add{display:flex;gap:10px}
+  .inline-add input{flex:1}
+
+
+/* Ajustes para celulares */
+
+@media (max-width: 640px) {
+  body {
+    padding: 16px 10px 40px;
+  }
+
+  .container {
+    width: 100%;
+  }
+
+  header.top {
+    margin-bottom: 22px;
+  }
+
+  header.top p {
+    font-size: 13px;
+  }
+
+  section.card {
+    padding: 16px;
+    margin-bottom: 18px;
+    border-radius: 14px;
+  }
+
+  section.card > h2 {
+    font-size: 17px;
+  }
+
+  .grid,
+  .filters {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 48px;
+    padding: 12px;
+  }
+
+  textarea {
+    min-height: 100px;
+  }
+
+  .actions {
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .actions .btn {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .suggestion-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .suggestion-box .btn {
+    width: 100%;
+  }
+
+  .table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    min-width: 620px;
+  }
+
+  .metric .v {
+    font-size: 30px;
+  }
+
+  .admin-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inline-add {
+    flex-direction: column;
+  }
+
+  .preview .row {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  /* Fichas como tarjetas en celular */
+  #tablaFichas {
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  #tablaFichas thead {
+    display: none;
+  }
+
+  #tablaFichas,
+  #tablaFichas tbody {
+    display: block;
+    width: 100%;
+  }
+
+  #tablaFichas tbody tr {
+    display: block;
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid var(--stroke);
+    border-radius: 14px;
+    background: rgba(255,255,255,.045);
+  }
+
+  #tablaFichas tbody td {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 4px;
+    border-top: 1px solid var(--stroke);
+    overflow-wrap: anywhere;
+  }
+
+  #tablaFichas tbody td:first-child {
+    border-top: 0;
+  }
+
+  #tablaFichas tbody td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  #tablaFichas tbody td.empty {
+    display: block;
+    text-align: center;
+  }
+
+  #tablaFichas tbody td.empty::before {
+    content: none;
+  }
+
+    html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+
+  @media print{
+    body{background:#fff;color:#111;padding:0}
+    .container > section.card{display:none !important}
+    #resumen{display:block !important;background:#fff;border:1px solid #ccc;box-shadow:none;backdrop-filter:none}
+    #alertBox,#alertasProximas,.menu-hamburguesa{display:none !important}
+    .btn,.actions,.filters,.inline-add{display:none !important}
+    header.top .logo{color:#111;-webkit-text-fill-color:#111}
+    header.top p{color:#333}
+    thead th{background:#eee;color:#111}
+    tbody tr:nth-child(even){background:#f7f7f7}
+    tbody td{color:#111}
+    .metric{background:#f4f4f4;color:#111;border:1px solid #ccc}
+    .metric .k{color:#333}
+  }
+
+  /* MENÚ DE NAVEGACIÓN */
+.menu-navegacion {
+z-index: 1000;
+backdrop-filter: blur(12px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 20px 0 28px;
+  padding: 14px;
+  background: rgba(255,255,255,.045);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+}
+
+.menu-navegacion a {
+  color: var(--txt);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.07);
+  transition: background .2s, transform .2s;
+}
+
+.menu-navegacion a:hover {
+  background: var(--accent);
+  color: white;
+  transform: translateY(-2px);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+section.card {
+  scroll-margin-top: 18px;
+}
+
+.menu-hamburguesa {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  margin: 15px 0 25px;
+  z-index: 1000;
+}
+
+.boton-menu {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 25px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.boton-menu:hover {
+  opacity: .85;
+}
+
+.menu-desplegable {
+  display: none;
+  position: absolute;
+  top: 52px;
+  left: 0;
+  min-width: 220px;
+  padding: 10px;
+  background: #172033;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(0,0,0,.3);
+}
+
+.menu-desplegable.abierto {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.menu-desplegable a {
+  color: var(--txt);
+  text-decoration: none;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.menu-desplegable a:hover {
+  background: var(--accent);
+  color: white;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+section.card {
+  scroll-margin-top: 20px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header class="top">
+
+<div class="menu-hamburguesa">
+  <button class="boton-menu" id="botonMenu" aria-label="Abrir menú" aria-expanded="false">
+    ☰
+  </button>
+
+  <nav class="menu-desplegable" id="menuDesplegable">
+    <a href="#registrar">Nueva ficha</a>
+    <a href="#fichas">Fichas registradas</a>
+    <a href="#resumen">Resumen del mes</a>
+    <a href="#estadisticas">Estadísticas</a>
+    <a href="#graficas">Gráficas</a>
+    <a href="#administrar">Administración</a>
+  </nav>
+</div>
+
+    <h1 class="logo">〰️ ONDA VIVA 〰️</h1>
+    <p>Base de datos de relevos y transmisiones</p>
+  </header>
+
+  <div class="alert" id="alertBox"></div>
+  <div class="suggestion-box" id="alertasProximas" aria-live="polite" style="margin-bottom:20px">
+    <div><strong>Alertas de hoy y mañana:</strong> <span id="textoAlertas">No hay programas pendientes para hoy ni mañana.</span></div>
+  </div>
+
+  <!-- ===== Registrar nueva ficha ===== -->
+  <section class="card" id="registrar">
+    <h2>Registrar nueva ficha</h2>
+    <p style="margin:0 0 20px;color:var(--muted);font-size:14.5px">
+      Completa los datos y revisa la vista previa. Al guardar, la ficha se añade a la lista
+      y queda guardada en este navegador.
+    </p>
+
+    <form id="formFicha">
+      <div class="grid">
+        <div class="field">
+          <label for="fecha">Fecha <span class="req">*</span></label>
+          <input type="date" id="fecha" required>
+        </div>
+        <div class="field">
+          <label for="programa">Programa <span class="req">*</span></label>
+          <input type="text" id="programa" list="listaProgramas" placeholder="Ej.: Onda Viva" required>
+        </div>
+        <div class="field">
+          <label for="horaInicio">Hora inicio</label>
+          <input type="time" id="horaInicio">
+        </div>
+        <div class="field">
+          <label for="horaFin">Hora fin</label>
+          <input type="time" id="horaFin">
+        </div>
+        <div class="field">
+          <label for="titular">Titular <span class="req">*</span></label>
+          <input type="text" id="titular" list="listaPresentadores" placeholder="Nombre del titular" required>
+        </div>
+        <div class="field">
+          <label for="relevo">Relevo</label>
+          <input type="text" id="relevo" list="listaPresentadores" placeholder="Si aún no hay, escribe: aún no hay">
+        </div>
+        <div class="field full">
+          <div class="suggestion-box" id="sugerenciaRelevo" aria-live="polite">
+            <div>
+              <strong>Sugerencia de relevo:</strong>
+              <span id="textoSugerencia">Escribe el nombre del titular para buscar una sugerencia equitativa.</span>
+            </div>
+            <button type="button" class="btn small primary" id="btnUsarSugerencia" hidden>Usar esta sugerencia</button>
+          </div>
+        </div>
+        <div class="field full">
+          <div class="suggestion-box" id="detectorChoques" aria-live="polite" style="border-color:rgba(52,211,153,.38);background:rgba(52,211,153,.07)">
+            <div>
+              <strong id="tituloDetector" style="color:#6ee7b7">Detector de choques:</strong>
+              <span id="textoDetector">Completa el relevo, la fecha y las horas para comprobar que no tenga otro compromiso.</span>
+            </div>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="motivo">Motivo</label>
+          <input type="text" id="motivo" placeholder="Ej.: viaje, enfermedad, otro compromiso">
+        </div>
+        <div class="field full">
+          <label for="observaciones">Observaciones</label>
+          <textarea id="observaciones" placeholder="Notas adicionales, contacto, si la transmisión se puede realizar…"></textarea>
+        </div>
+        <div class="field">
+          <label for="estado">Estado <span class="req">*</span></label>
+          <select id="estado" required>
+            <option value="">— Selecciona —</option>
+            <option value="Cubierto">Cubierto</option>
+            <option value="Pendiente">Pendiente</option>
+            <option value="Cancelado">Cancelado</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn primary">Guardar ficha</button>
+        <button type="reset" class="btn ghost">Limpiar formulario</button>
+      </div>
+    </form>
+
+    <div class="preview" id="preview">
+      <h3>Vista previa</h3>
+      <div class="rows" id="previewRows">
+        <div class="row"><span style="color:var(--muted)">Aún no hay datos para previsualizar.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Fichas registradas ===== -->
+  <section class="card" id="fichas">
+    <h2>Fichas registradas</h2>
+
+    <div class="actions" style="margin:0 0 22px">
+      <button class="btn small" id="btnExport">📥 Exportar CSV</button>
+      <button class="btn small" id="btnBackup">Descargar copia de seguridad</button>
+      <button class="btn small" id="btnRestore">Cargar copia de seguridad</button>
+      <button class="btn small danger" id="btnWipe">🗑️ Eliminar todos los datos</button>
+      <input type="file" id="fileRestore" accept=".json" hidden>
+    </div>
+
+    <div class="filters">
+      <div class="field">
+        <label for="fPresentador">Presentador (titular o relevo)</label>
+        <input type="text" id="fPresentador" placeholder="Buscar nombre…">
+      </div>
+      <div class="field">
+        <label for="fPrograma">Programa</label>
+        <input type="text" id="fPrograma" placeholder="Buscar programa…">
+      </div>
+      <div class="field">
+        <label for="fEstado">Estado</label>
+        <select id="fEstado">
+          <option value="">Todos</option>
+          <option value="Cubierto">Cubierto</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="Cancelado">Cancelado</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fDesde">Desde</label>
+        <input type="date" id="fDesde">
+      </div>
+      <div class="field">
+        <label for="fHasta">Hasta</label>
+        <input type="date" id="fHasta">
+      </div>
+      <div class="field">
+        <button class="btn small ghost" id="btnClearFilters" style="width:100%">🧹 Limpiar filtros</button>
+      </div>
+    </div>
+
+    <div class="table-scroll" style="margin-top:22px">
+      <table id="tablaFichas">
+        <thead>
+          <tr>
+            <th>Fecha</th><th>Programa</th><th>Horario</th>
+            <th>Titular</th><th>Relevo</th><th>Motivo</th>
+            <th>Estado</th><th>Observaciones</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Resumen del mes ===== -->
+  <section class="card" id="resumen">
+    <h2>Resumen del mes</h2>
+    <div class="actions right" style="margin:0 0 22px">
+      <button class="btn small" id="btnPrint">Imprimir / Guardar PDF</button>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="k">Total de relevos</div>
+        <div class="v" id="mTotal">0</div>
+      </div>
+      <div class="metric">
+        <div class="k">Horas cubiertas totales</div>
+        <div class="v" id="mHoras">0h</div>
+      </div>
+    </div>
+
+    <h3 style="margin:30px 0 12px;font-size:15px">Horas cubiertas por presentador</h3>
+    <div class="table-scroll">
+      <table id="tablaHoras">
+        <thead><tr><th>Presentador</th><th>Relevos</th><th>Horas</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:30px 0 12px;font-size:15px">Programas pendientes o sin cubrir</h3>
+    <div class="table-scroll">
+      <table id="tablaPendientes">
+        <thead><tr><th>Fecha</th><th>Programa</th><th>Horario</th><th>Titular</th><th>Estado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Estadísticas ===== -->
+  <section class="card" id="estadisticas">
+    <h2>Estadísticas por presentador</h2>
+    <h2></h2>
+    <p style="margin:0 0 18px;color:var(--muted);font-size:14.5px">
+      Relevos que ha hecho cada persona y veces que ha sido reemplazada.
+    </p>
+    <div class="table-scroll">
+      <table id="tablaStats">
+        <thead><tr><th>Presentador</th><th>Relevos hechos</th><th>Veces relevado</th><th>Total</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 style="margin:30px 0 8px;font-size:15px">Saldo de equidad</h3>
+    <p style="margin:0 0 14px;color:var(--muted);font-size:14px">
+      Saldo = relevos cubiertos por la persona menos veces que ha sido reemplazada.
+      Un saldo positivo indica que ha cubierto más de lo que le han cubierto.
+    </p>
+    <div class="table-scroll">
+      <table id="tablaSaldo">
+        <thead><tr><th>Presentador</th><th>Relevos que cubrió</th><th>Veces que lo cubrieron</th><th>Saldo</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Gráficas ===== -->
+  <section class="card" id="graficas">
+    <h2>Gráficas de relevos</h2>
+
+    <h3 style="margin:8px 0 14px;font-size:15px">Relevos por semana</h3>
+    <div class="chart-row" id="chartSemana"></div>
+
+    <h3 style="margin:30px 0 14px;font-size:15px">Presentadores con más horas cubiertas</h3>
+    <div class="chart-row" id="chartHoras"></div>
+  </section>
+
+  <!-- ===== Administrar ===== -->
+  <section class="card" id="administrar">
+    <h2>Administrar presentadores y programas</h2>
+    <p style="margin:0 0 20px;color:var(--muted);font-size:14.5px">
+      Agrega, edita o quita los nombres que aparecen como sugerencias en el formulario.
+      Al renombrar se actualizarán también las fichas existentes.
+    </p>
+
+    <div class="admin-grid">
+      <div>
+        <h3 style="margin:0 0 12px;font-size:15px">Presentadores</h3>
+        <ul class="admin-list" id="listaPresAdmin"></ul>
+        <div class="inline-add">
+          <input type="text" id="nuevoPresentador" placeholder="Nombre del presentador">
+          <button class="btn small primary" id="btnAddPres">Agregar</button>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin:0 0 12px;font-size:15px">Programas</h3>
+        <ul class="admin-list" id="listaProgAdmin"></ul>
+        <div class="inline-add">
+          <input type="text" id="nuevoPrograma" placeholder="Nombre del programa">
+          <button class="btn small primary" id="btnAddProg">Agregar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <datalist id="listaPresentadores"></datalist>
+  <datalist id="listaProgramas"></datalist>
+</div>
+
+<script>
+/* =========================================================
+   Datos
+   ========================================================= */
+const KEY_FICHAS = 'ondaviva_fichas';
+const KEY_PRES   = 'ondaviva_presentadores';
+const KEY_PROG   = 'ondaviva_programas';
+const KEY_SEMILLA = 'ondaviva_semilla_cargada';
+
+let fichas = JSON.parse(localStorage.getItem(KEY_FICHAS) || '[]');
+let presentadores = JSON.parse(localStorage.getItem(KEY_PRES) || '[]');
+let programas = JSON.parse(localStorage.getItem(KEY_PROG) || '[]');
+
+// Lista inicial de ONDA VIVA: se incorporan sin borrar los datos existentes.
+const PRESENTADORES_INICIALES = [
+  'Antonella Ortiz', 'Valentina Rojas', 'Sebastián Méndez', 'Camila Torres',
+  'Nicolás Herrera', 'Mariana Castro', 'Santiago Ramírez', 'Isabella Vargas',
+  'Daniel Moreno', 'Gabriela Silva', 'Mateo Cárdenas', 'Luciana Gómez',
+  'Samuel Restrepo', 'Juliana Pérez', 'Tomás Valencia', 'Daniela Ruiz',
+  'Alejandro Suárez', 'Manuela Ospina', 'Martín Jiménez', 'Sara Martínez',
+  'Felipe Acosta', 'Laura Benítez', 'Emiliano López', 'Natalia Sánchez',
+  'Juan Pablo Medina', 'Sofía Guerrero', 'Andrés Pineda', 'Carolina Vélez',
+  'David Quintero', 'Paula Fernández', 'Esteban Molina', 'María José León',
+  'Joaquín Arias'
+];
+const PROGRAMAS_INICIALES = [
+  'Onda de Alegría', 'Viva la Mañana', 'Onda Juvenil',
+  'Viva el Ritmo', 'Conectados en Onda', 'Onda Viva Contigo'
+];
+
+// Carga los nombres de ejemplo una sola vez. Si el usuario borra todos los datos,
+// no volverán a aparecer automáticamente al recargar la página.
+if (!localStorage.getItem(KEY_SEMILLA)) {
+  for (const nombre of PRESENTADORES_INICIALES) {
+    if (!presentadores.some(n => n.toLocaleLowerCase() === nombre.toLocaleLowerCase())) {
+      presentadores.push(nombre);
+    }
+  }
+  for (const programa of PROGRAMAS_INICIALES) {
+    if (!programas.some(p => p.toLocaleLowerCase() === programa.toLocaleLowerCase())) {
+      programas.push(programa);
+    }
+  }
+  localStorage.setItem(KEY_SEMILLA, '1');
+  localStorage.setItem(KEY_PRES, JSON.stringify(presentadores));
+  localStorage.setItem(KEY_PROG, JSON.stringify(programas));
+}
+
+const $ = id => document.getElementById(id);
+
+function guardar(){
+  localStorage.setItem(KEY_FICHAS, JSON.stringify(fichas));
+  localStorage.setItem(KEY_PRES, JSON.stringify(presentadores));
+  localStorage.setItem(KEY_PROG, JSON.stringify(programas));
+}
+
+function aviso(msg, tipo){
+  const box = $('alertBox');
+  box.textContent = msg;
+  box.style.display = 'block';
+  if(tipo === 'ok'){
+    box.style.background = 'rgba(52,211,153,.14)';
+    box.style.borderColor = 'rgba(52,211,153,.45)';
+    box.style.color = '#a7f3d0';
+  } else {
+    box.style.background = 'rgba(251,191,36,.13)';
+    box.style.borderColor = 'rgba(251,191,36,.45)';
+    box.style.color = '#ffe9b8';
+  }
+  clearTimeout(aviso._t);
+  aviso._t = setTimeout(() => box.style.display = 'none', 4000);
+}
+
+/* =========================================================
+   Utilidades
+   ========================================================= */
+function fmtFecha(iso){
+  if(!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function horasEntre(ini, fin){
+  if(!ini || !fin) return 0;
+  const [h1,m1] = ini.split(':').map(Number);
+  const [h2,m2] = fin.split(':').map(Number);
+  let min = (h2*60+m2) - (h1*60+m1);
+  if(min < 0) min += 24*60;
+  return min / 60;
+}
+function fmtHoras(h){
+  return (Math.round(h*100)/100) + 'h';
+}
+function esPendiente(f){
+  const est = (f.estado || '').trim().toLocaleLowerCase('es');
+  if (est === 'cancelado') return false;
+  const sinRelevo = !f.relevo || f.relevo.trim().toLocaleLowerCase('es') === 'aún no hay';
+  return est === 'pendiente' || sinRelevo;
+}
+function clasePill(estado){
+  const e = (estado || '').toLowerCase();
+  return ['cubierto','pendiente','cancelado'].includes(e) ? e : 'otro';
+}
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* =========================================================
+   Vista previa en vivo
+   ========================================================= */
+const camposPreview = [
+  ['fecha','Fecha'], ['programa','Programa'], ['horaInicio','Hora inicio'],
+  ['horaFin','Hora fin'], ['titular','Titular'], ['relevo','Relevo'],
+  ['motivo','Motivo'], ['observaciones','Observaciones'], ['estado','Estado']
+];
+
+function actualizarPreview(){
+  const filas = [];
+  camposPreview.forEach(([id, label]) => {
+    const v = $(id).value.trim();
+    if(id === 'fecha') { if(v) filas.push([label, fmtFecha(v)]); return; }
+    if(v) filas.push([label, v]);
+  });
+
+  const box = $('previewRows');
+  if(!filas.length){
+    box.innerHTML = '<div class="row"><span style="color:var(--muted)">Aún no hay datos para previsualizar.</span></div>';
+    return;
+  }
+  box.innerHTML = filas.map(([k,v]) =>
+    `<div class="row"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('');
+}
+
+['fecha','programa','horaInicio','horaFin','titular','relevo','motivo','observaciones','estado']
+  .forEach(id => {
+    $(id).addEventListener('input', actualizarPreview);
+    $(id).addEventListener('change', actualizarPreview);
+  });
+
+/* =========================================================
+   Sugerencia equitativa de relevo
+   ========================================================= */
+function obtenerSugerenciaEquidad(titularActual){
+  // Cuenta cualquier relevo guardado, sin importar fecha, hora o estado.
+  const yaHanSidoRelevo = new Set(
+    fichas
+      .map(f => (f.relevo || '').trim().toLocaleLowerCase('es'))
+      .filter(nombre => nombre && nombre !== 'aún no hay')
+  );
+
+  // Se recorre la lista en su orden y se elige a quien nunca ha sido relevo.
+  // El titular de esta ficha no puede sugerirse a sí mismo.
+  return presentadores.find(nombre =>
+    nombre.trim().toLocaleLowerCase('es') !== (titularActual || '').trim().toLocaleLowerCase('es') &&
+    !yaHanSidoRelevo.has(nombre.trim().toLocaleLowerCase('es'))
+  ) || '';
+}
+
+function actualizarSugerenciaRelevo(){
+  const titularActual = $('titular').value.trim();
+  const texto = $('textoSugerencia');
+  const boton = $('btnUsarSugerencia');
+  const sugerencia = obtenerSugerenciaEquidad(titularActual);
+
+  if(!titularActual){
+    texto.textContent = 'Escribe el nombre del titular para buscar una sugerencia equitativa.';
+    boton.hidden = true;
+    boton.dataset.nombre = '';
+    return;
+  }
+
+  if(sugerencia){
+    texto.textContent = sugerencia;
+    boton.hidden = false;
+    boton.dataset.nombre = sugerencia;
+  } else {
+    texto.textContent = 'No hay presentadores disponibles que todavía no hayan sido relevo.';
+    boton.hidden = true;
+    boton.dataset.nombre = '';
+  }
+}
+
+$('titular').addEventListener('input', actualizarSugerenciaRelevo);
+$('titular').addEventListener('change', actualizarSugerenciaRelevo);
+
+$('btnUsarSugerencia').addEventListener('click', () => {
+  const nombre = $('btnUsarSugerencia').dataset.nombre;
+  if(!nombre) return;
+  $('relevo').value = nombre;
+  $('relevo').dispatchEvent(new Event('input', {bubbles:true}));
+  $('relevo').dispatchEvent(new Event('change', {bubbles:true}));
+});
+
+/* =========================================================
+   Detector de choques de horario para relevos
+   ========================================================= */
+function rangoFichaEnMinutos(f){
+  if(!f.fecha || !f.horaInicio || !f.horaFin) return null;
+  const [y, mes, dia] = f.fecha.split('-').map(Number);
+  const [hi, mi] = f.horaInicio.split(':').map(Number);
+  const [hf, mf] = f.horaFin.split(':').map(Number);
+  if([y, mes, dia, hi, mi, hf, mf].some(n => !Number.isFinite(n))) return null;
+  const inicio = Date.UTC(y, mes - 1, dia) / 60000 + hi * 60 + mi;
+  let fin = Date.UTC(y, mes - 1, dia) / 60000 + hf * 60 + mf;
+// La hora de fin debe ser posterior a la hora de inicio.
+if (fin <= inicio) {
+  aviso('La hora de fin debe ser posterior a la hora de inicio.');
+  return null;
+}
+
+return {inicio, fin};
+}
+
+function detectarChoqueRelevo(fichaNueva, idExcluir){
+  const nombre = (fichaNueva.relevo || '').trim().toLocaleLowerCase('es');
+  const rangoNuevo = rangoFichaEnMinutos(fichaNueva);
+  if(!nombre || nombre === 'aún no hay' || !rangoNuevo) return null;
+
+  return fichas.find(f => {
+    if (idExcluir && f.id === idExcluir) return false;
+    const mismoRelevo = (f.relevo || '').trim().toLocaleLowerCase('es') === nombre;
+    const cancelada = (f.estado || '').trim().toLocaleLowerCase('es') === 'cancelado';
+    if(!mismoRelevo || cancelada) return false;
+    const rangoExistente = rangoFichaEnMinutos(f);
+    if(!rangoExistente) return false;
+    // Los intervalos se consideran [inicio, fin): terminar justo cuando otro empieza no es choque.
+    return rangoNuevo.inicio < rangoExistente.fin && rangoExistente.inicio < rangoNuevo.fin;
+  }) || null;
+}
+
+// Cuenta también las fichas canceladas, de acuerdo con la regla de máximo
+// tres relevos por persona de lunes a domingo.
+function contarRelevosSemana(nombre, fecha, idExcluir){
+  if (!nombre || !fecha) return 0;
+  const fechaBase = new Date(fecha + 'T00:00:00');
+  if (Number.isNaN(fechaBase.getTime())) return 0;
+  const diaSemana = (fechaBase.getDay() + 6) % 7;
+  const lunes = new Date(fechaBase);
+  lunes.setDate(fechaBase.getDate() - diaSemana);
+  const domingo = new Date(lunes);
+  domingo.setDate(lunes.getDate() + 6);
+  const nombreNormalizado = nombre.trim().toLocaleLowerCase('es');
+
+  return fichas.filter(f => {
+    if (!f.fecha || (idExcluir && f.id === idExcluir)) return false;
+    const mismoRelevo = (f.relevo || '').trim().toLocaleLowerCase('es') === nombreNormalizado;
+    const fechaFicha = new Date(f.fecha + 'T00:00:00');
+    return mismoRelevo && fechaFicha >= lunes && fechaFicha <= domingo;
+  }).length;
+}
+
+function actualizarAlertasProximas(){
+  const hoy = new Date();
+  hoy.setHours(0,0,0,0);
+  const manana = new Date(hoy);
+  manana.setDate(manana.getDate() + 1);
+  const aISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const fechas = new Set([aISO(hoy), aISO(manana)]);
+  const proximas = fichas
+    .filter(f => fechas.has(f.fecha) && esPendiente(f))
+    .sort((a,b) => (a.fecha || '').localeCompare(b.fecha || '') ||
+                   (a.horaInicio || '').localeCompare(b.horaInicio || ''));
+
+  const texto = $('textoAlertas');
+  const panel = $('alertasProximas');
+  if (!proximas.length) {
+    texto.textContent = 'No hay programas pendientes para hoy ni mañana.';
+    panel.style.borderColor = 'rgba(52,211,153,.38)';
+    panel.style.background = 'rgba(52,211,153,.07)';
+    return;
+  }
+
+  texto.innerHTML = proximas.map(f =>
+    `<div style="margin-top:7px">${esc(fmtFecha(f.fecha))} · ${esc(f.programa || 'Sin programa')} · ${esc(f.horaInicio || '—')}–${esc(f.horaFin || '—')} · Titular: ${esc(f.titular || '—')} · ${esc(f.estado || 'Sin estado')}</div>`
+  ).join('');
+  panel.style.borderColor = 'rgba(251,191,36,.55)';
+  panel.style.background = 'rgba(251,191,36,.10)';
+}
+
+function actualizarDetectorChoques(){
+  const borrador = {
+    fecha: $('fecha').value,
+    horaInicio: $('horaInicio').value,
+    horaFin: $('horaFin').value,
+    relevo: $('relevo').value.trim()
+  };
+  const texto = $('textoDetector');
+  const titulo = $('tituloDetector');
+  const panel = $('detectorChoques');
+
+  if(!borrador.relevo || borrador.relevo.toLocaleLowerCase('es') === 'aún no hay' ||
+     !borrador.fecha || !borrador.horaInicio || !borrador.horaFin){
+    titulo.textContent = 'Detector de choques:';
+    titulo.style.color = '#6ee7b7';
+    texto.textContent = 'Completa el relevo, la fecha y las horas para comprobar que no tenga otro compromiso.';
+    panel.style.borderColor = 'rgba(52,211,153,.38)';
+    panel.style.background = 'rgba(52,211,153,.07)';
+    return;
+  }
+
+  const choque = detectarChoqueRelevo(borrador);
+  if(choque){
+    titulo.textContent = '¡Choque de horario!';
+    titulo.style.color = '#fca5a5';
+    texto.textContent = `${borrador.relevo} ya está asignado a «${choque.programa || 'otro programa'}» el ${fmtFecha(choque.fecha)} de ${choque.horaInicio || '—'} a ${choque.horaFin || '—'}. No se podrá guardar esta ficha mientras exista el cruce.`;
+    panel.style.borderColor = 'rgba(248,113,113,.55)';
+    panel.style.background = 'rgba(248,113,113,.10)';
+  } else {
+    titulo.textContent = 'Sin choques detectados:';
+    titulo.style.color = '#6ee7b7';
+    texto.textContent = `No se encontró otro relevo de ${borrador.relevo} que se cruce con este horario.`;
+    panel.style.borderColor = 'rgba(52,211,153,.38)';
+    panel.style.background = 'rgba(52,211,153,.07)';
+  }
+}
+
+['fecha','horaInicio','horaFin','relevo'].forEach(id => {
+  $(id).addEventListener('input', actualizarDetectorChoques);
+  $(id).addEventListener('change', actualizarDetectorChoques);
+});
+
+/* =========================================================
+   Guardar ficha
+   ========================================================= */
+$('formFicha').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const ficha = {
+    id: Date.now() + Math.random().toString(16).slice(2),
+    fecha: $('fecha').value,
+    programa: $('programa').value.trim(),
+    horaInicio: $('horaInicio').value,
+    horaFin: $('horaFin').value,
+    titular: $('titular').value.trim(),
+    relevo: $('relevo').value.trim() || 'aún no hay',
+    motivo: $('motivo').value.trim(),
+    observaciones: $('observaciones').value.trim(),
+    estado: $('estado').value
+  };
+
+  if(!ficha.fecha || !ficha.programa || !ficha.titular || !ficha.estado){
+    aviso('Faltan campos obligatorios: fecha, programa, titular y estado.');
+    return;
+  }
+
+  const titularNormalizado = ficha.titular.trim().toLocaleLowerCase('es');
+const relevoNormalizado = ficha.relevo.trim().toLocaleLowerCase('es');
+
+if (
+  relevoNormalizado !== 'aún no hay' &&
+  titularNormalizado === relevoNormalizado
+) {
+  aviso('El titular y el relevo no pueden ser la misma persona.');
+  return;
+}
+
+const rangoValidado = rangoFichaEnMinutos(ficha);
+if (!rangoValidado) {
+  return;
+}
+  const choque = detectarChoqueRelevo(ficha);
+  if(choque){
+    actualizarDetectorChoques();
+    aviso(`No se guardó: ${ficha.relevo} ya tiene un relevo que se cruza con ese horario (${choque.programa || 'otro programa'}, ${fmtFecha(choque.fecha)} de ${choque.horaInicio || '—'} a ${choque.horaFin || '—'}).`);
+    return;
+  }
+
+    // Máximo 3 fichas semanales como relevo (lunes a domingo).
+  const nombreRelevo = (ficha.relevo || '').trim().toLocaleLowerCase('es');
+
+  if (nombreRelevo && nombreRelevo !== 'aún no hay') {
+    const fechaNueva = new Date(ficha.fecha + 'T00:00:00');
+    const diaSemana = (fechaNueva.getDay() + 6) % 7;
+    const lunes = new Date(fechaNueva);
+    lunes.setDate(fechaNueva.getDate() - diaSemana);
+
+    const domingo = new Date(lunes);
+    domingo.setDate(lunes.getDate() + 6);
+
+    const fichasDeLaSemana = fichas.filter(f => {
+      if (!f.fecha) return false;
+
+      const mismoRelevo =
+        (f.relevo || '').trim().toLocaleLowerCase('es') === nombreRelevo;
+
+      const fechaFicha = new Date(f.fecha + 'T00:00:00');
+
+      return mismoRelevo &&
+        fechaFicha >= lunes &&
+        fechaFicha <= domingo;
+    });
+
+    if (fichasDeLaSemana.length >= 3) {
+      aviso('No se guardó: ' + ficha.relevo +
+        ' ya alcanzó el máximo de 3 fichas como relevo esta semana.');
+      return;
+    }
+  }
+  
+  fichas.push(ficha);
+
+  // sugerencias automáticas
+  if(ficha.titular && !presentadores.includes(ficha.titular)) presentadores.push(ficha.titular);
+  if(ficha.relevo && ficha.relevo.toLowerCase() !== 'aún no hay'
+     && !presentadores.includes(ficha.relevo)) presentadores.push(ficha.relevo);
+  if(ficha.programa && !programas.includes(ficha.programa)) programas.push(ficha.programa);
+
+  guardar();
+  e.target.reset();
+  actualizarPreview();
+  renderTodo();
+  actualizarDetectorChoques();
+  aviso('Ficha guardada correctamente.', 'ok');
+});
+
+$('formFicha').addEventListener('reset', () => setTimeout(() => {
+  actualizarPreview();
+  actualizarSugerenciaRelevo();
+  actualizarDetectorChoques();
+}, 0));
+
+/* =========================================================
+   Filtros
+   ========================================================= */
+function fichasFiltradas(){
+  const p  = $('fPresentador').value.trim().toLowerCase();
+  const pr = $('fPrograma').value.trim().toLowerCase();
+  const es = $('fEstado').value;
+  const d  = $('fDesde').value;
+  const h  = $('fHasta').value;
+
+  return fichas
+    .filter(f => {
+      if(p && !(`${f.titular} ${f.relevo}`.toLowerCase().includes(p))) return false;
+      if(pr && !(f.programa || '').toLowerCase().includes(pr)) return false;
+      if(es && f.estado !== es) return false;
+      if(d && f.fecha < d) return false;
+      if(h && f.fecha > h) return false;
+      return true;
+    })
+.sort((a,b) => (b.fecha || '').localeCompare(a.fecha || '') ||
+                (b.horaInicio || '').localeCompare(a.horaInicio || ''));
+}              
+
+['fPresentador','fPrograma','fEstado','fDesde','fHasta'].forEach(id =>
+  $(id).addEventListener('input', renderTodo));
+$('fEstado').addEventListener('change', renderTodo);
+
+$('btnClearFilters').addEventListener('click', () => {
+  ['fPresentador','fPrograma','fEstado','fDesde','fHasta'].forEach(id => $(id).value = '');
+  renderTodo();
+});
+
+/* =========================================================
+   Render principal
+   ========================================================= */
+function renderTodo(){
+  renderTabla();
+  renderResumen();
+  renderStats();
+  renderGraficas();
+  renderAdmin();
+  renderDatalists();
+  actualizarAlertasProximas();
+}
+
+
+function renderTabla(){
+  const tb = $('tablaFichas').querySelector('tbody');
+  const lista = fichasFiltradas();
+
+  if(!lista.length){
+    tb.innerHTML = '<tr><td class="empty" colspan="9">No hay fichas que coincidan con los filtros.</td></tr>';
+    return;
+  }
+
+  tb.innerHTML = lista.map(f => {
+    const horario = (f.horaInicio || f.horaFin)
+      ? `${f.horaInicio || '—'} – ${f.horaFin || '—'}` : '—';
+
+    return `<tr>
+      <td data-label="Fecha">${fmtFecha(f.fecha)}</td>
+      <td data-label="Programa">${esc(f.programa)}</td>
+      <td data-label="Horario">${esc(horario)}</td>
+      <td data-label="Titular">${esc(f.titular)}</td>
+      <td data-label="Relevo">${esc(f.relevo)}</td>
+      <td data-label="Motivo">${esc(f.motivo) || '—'}</td>
+      <td data-label="Estado">
+        <span class="pill ${clasePill(f.estado)}">${esc(f.estado)}</span>
+      </td>
+      <td data-label="Observaciones">${esc(f.observaciones) || '—'}</td>
+      <td data-label="Acciones">
+        <button class="btn small" onclick="buscarReemplazo('${esc(f.id)}')" title="Buscar reemplazo">Buscar reemplazo</button>
+        <button class="btn small danger"
+          onclick="borrarFicha('${esc(f.id)}')"
+          title="Eliminar">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+
+function buscarReemplazo(id){
+  const ficha = fichas.find(f => f.id === id);
+  if (!ficha) {
+    aviso('No se encontró la ficha que deseas actualizar.');
+    return;
+  }
+
+  const relevoAnterior = (ficha.relevo || '').trim();
+  const candidatos = presentadores
+    .filter(nombre => {
+      const normalizado = nombre.trim().toLocaleLowerCase('es');
+      return normalizado &&
+        normalizado !== (ficha.titular || '').trim().toLocaleLowerCase('es') &&
+        normalizado !== relevoAnterior.toLocaleLowerCase('es');
+    })
+    .map(nombre => ({
+      nombre,
+      hechos: fichas.filter(f =>
+        (f.relevo || '').trim().toLocaleLowerCase('es') === nombre.trim().toLocaleLowerCase('es')
+      ).length
+    }))
+    .sort((a,b) => a.hechos - b.hechos || a.nombre.localeCompare(b.nombre, 'es'))
+    .map(item => item.nombre)
+    .filter(nombre => {
+      if (contarRelevosSemana(nombre, ficha.fecha, id) >= 3) return false;
+      const prueba = {...ficha, relevo:nombre};
+      if (ficha.horaInicio && ficha.horaFin && !rangoFichaEnMinutos(prueba)) return false;
+      return !detectarChoqueRelevo(prueba, id);
+    });
+
+  if (!candidatos.length) {
+    aviso('No hay presentadores disponibles que cumplan el horario y el máximo de 3 relevos semanales.');
+    return;
+  }
+
+  const opciones = candidatos.map((nombre, i) => `${i + 1}. ${nombre}`).join('\n');
+  const respuesta = prompt(
+    `Reemplazo para ${ficha.programa || 'esta ficha'} (${fmtFecha(ficha.fecha)}).\n\nOpciones ordenadas por menor cantidad de relevos realizados:\n${opciones}\n\nEscribe el número de la persona que deseas asignar:`,
+    '1'
+  );
+  if (respuesta === null) return;
+  const indice = Number(respuesta.trim()) - 1;
+  if (!Number.isInteger(indice) || indice < 0 || indice >= candidatos.length) {
+    aviso('Selección no válida. No se modificó la ficha.');
+    return;
+  }
+
+  const nuevoRelevo = candidatos[indice];
+  const fichaPrueba = {...ficha, relevo:nuevoRelevo};
+  if (nuevoRelevo.trim().toLocaleLowerCase('es') === (ficha.titular || '').trim().toLocaleLowerCase('es')) {
+    aviso('El titular y el relevo no pueden ser la misma persona.');
+    return;
+  }
+  if (Boolean(ficha.horaInicio) !== Boolean(ficha.horaFin)) {
+    aviso('La ficha tiene un horario incompleto. Completa inicio y fin antes de asignar el reemplazo.');
+    return;
+  }
+  if (ficha.horaInicio && ficha.horaFin && !rangoFichaEnMinutos(fichaPrueba)) return;
+  const choque = detectarChoqueRelevo(fichaPrueba, id);
+  if (choque) {
+    aviso(`${nuevoRelevo} ya tiene un relevo que se cruza con ese horario (${choque.programa || 'otro programa'}, ${fmtFecha(choque.fecha)}).`);
+    return;
+  }
+  if (contarRelevosSemana(nuevoRelevo, ficha.fecha, id) >= 3) {
+    aviso(`${nuevoRelevo} ya alcanzó el máximo de 3 fichas como relevo esta semana.`);
+    return;
+  }
+
+  if (!confirm(`¿Confirmas asignar a ${nuevoRelevo} como reemplazo de ${relevoAnterior || 'la persona anterior'} en «${ficha.programa || 'este programa'}» del ${fmtFecha(ficha.fecha)}?`)) return;
+
+  ficha.relevo = nuevoRelevo;
+  if (!presentadores.some(n => n.toLocaleLowerCase('es') === nuevoRelevo.toLocaleLowerCase('es'))) {
+    presentadores.push(nuevoRelevo);
+  }
+  guardar();
+  renderTodo();
+  actualizarDetectorChoques();
+  aviso(`Reemplazo asignado: ${nuevoRelevo}. La ficha original se conservó.`, 'ok');
+}
+
+function borrarFicha(id){
+  if(!confirm('¿Eliminar esta ficha?')) return;
+  fichas = fichas.filter(f => f.id !== id);
+  guardar(); renderTodo();
+  aviso('Ficha eliminada.', 'ok');
+}
+
+/* Resumen del mes actual */
+function renderResumen(){
+  const hoy = new Date();
+  const mes = String(hoy.getMonth()+1).padStart(2,'0');
+  const anio = String(hoy.getFullYear());
+  const prefijo = `${anio}-${mes}`;
+
+  const delMes = fichas.filter(f => (f.fecha || '').startsWith(prefijo));
+  const conRelevo = delMes.filter(f => !esPendiente(f));
+
+  $('mTotal').textContent = conRelevo.length;
+
+  const totalHoras = conRelevo.reduce((s,f) => s + horasEntre(f.horaInicio, f.horaFin), 0);
+  $('mHoras').textContent = fmtHoras(totalHoras);
+
+  // horas por presentador
+  const mapa = {};
+  conRelevo.forEach(f => {
+    const quien = (f.relevo && f.relevo.toLowerCase() !== 'aún no hay') ? f.relevo : f.titular;
+    if(!mapa[quien]) mapa[quien] = { relevos:0, horas:0 };
+    mapa[quien].relevos++;
+    mapa[quien].horas += horasEntre(f.horaInicio, f.horaFin);
+  });
+
+  const tbH = $('tablaHoras').querySelector('tbody');
+  const filasH = Object.entries(mapa).sort((a,b) => b[1].horas - a[1].horas);
+  tbH.innerHTML = filasH.length
+    ? filasH.map(([n,d]) =>
+        `<tr><td>${esc(n)}</td><td>${d.relevos}</td><td>${fmtHoras(d.horas)}</td></tr>`).join('')
+    : '<tr><td class="empty" colspan="3">Sin datos este mes.</td></tr>';
+
+  // pendientes
+  const tbP = $('tablaPendientes').querySelector('tbody');
+  const pend = delMes.filter(esPendiente);
+  tbP.innerHTML = pend.length
+    ? pend.map(f => `<tr>
+        <td>${fmtFecha(f.fecha)}</td>
+        <td>${esc(f.programa)}</td>
+        <td>${esc((f.horaInicio||'—') + ' – ' + (f.horaFin||'—'))}</td>
+        <td>${esc(f.titular)}</td>
+        <td><span class="pill ${clasePill(f.estado)}">${esc(f.estado)}</span></td>
+      </tr>`).join('')
+    : '<tr><td class="empty" colspan="5">No hay programas pendientes este mes.</td></tr>';
+}
+
+/* Estadísticas y saldo */
+function renderStats(){
+  const stats = {};
+
+  fichas.forEach(f => {
+    const titular = f.titular;
+    const tieneRelevo = f.relevo && f.relevo.toLowerCase() !== 'aún no hay';
+
+    if(!stats[titular]) stats[titular] = { hechos:0, relevado:0 };
+    if(tieneRelevo){
+      if(!stats[f.relevo]) stats[f.relevo] = { hechos:0, relevado:0 };
+      stats[f.relevo].hechos++;   // esta persona cubrió
+      stats[titular].relevado++;  // al titular lo cubrieron
+    }
+  });
+
+  const tb = $('tablaStats').querySelector('tbody');
+  const filas = Object.entries(stats).sort((a,b) =>
+    (b[1].hechos + b[1].relevado) - (a[1].hechos + a[1].relevado));
+
+  tb.innerHTML = filas.length
+    ? filas.map(([n,d]) =>
+        `<tr><td>${esc(n)}</td><td>${d.hechos}</td><td>${d.relevado}</td>
+             <td>${d.hechos + d.relevado}</td></tr>`).join('')
+    : '<tr><td class="empty" colspan="4">Sin datos todavía.</td></tr>';
+
+  const tbS = $('tablaSaldo').querySelector('tbody');
+  tbS.innerHTML = filas.length
+    ? filas.map(([n,d]) => {
+        const saldo = d.hechos - d.relevado;
+        const color = saldo > 0 ? '#a7f3d0' : saldo < 0 ? '#fecaca' : 'var(--muted)';
+        const signo = saldo > 0 ? '+' : '';
+        return `<tr><td>${esc(n)}</td><td>${d.hechos}</td><td>${d.relevado}</td>
+                <td style="font-weight:700;color:${color}">${signo}${saldo}</td></tr>`;
+      }).join('')
+    : '<tr><td class="empty" colspan="4">Sin datos todavía.</td></tr>';
+}
+
+/* Gráficas de barras */
+function barra(nombre, valor, max, sufijo){
+  const pct = max > 0 ? (valor / max) * 100 : 0;
+  return `<div class="bar-line">
+    <span class="name">${esc(nombre)}</span>
+    <span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span>
+    <span class="bar-val">${sufijo === 'h' ? fmtHoras(valor) : valor}</span>
+  </div>`;
+}
+
+function renderGraficas(){
+  // por semana
+  const semanas = {};
+  fichas.filter(f => !esPendiente(f)).forEach(f => {
+    if(!f.fecha) return;
+    const d = new Date(f.fecha + 'T00:00:00');
+    if(isNaN(d)) return;
+    const lunes = new Date(d);
+    lunes.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const key = lunes.toISOString().slice(0,10);
+    semanas[key] = (semanas[key] || 0) + 1;
+  });
+
+  const entS = Object.entries(semanas).sort((a,b) => a[0].localeCompare(b[0]));
+  const maxS = Math.max(1, ...entS.map(e => e[1]));
+  $('chartSemana').innerHTML = entS.length
+    ? entS.map(([k,v]) => barra('Semana del ' + fmtFecha(k), v, maxS, '')).join('')
+    : '<p style="color:var(--muted);font-size:14px">Sin relevos registrados todavía.</p>';
+
+  // horas por presentador
+  const horas = {};
+  fichas.filter(f => !esPendiente(f)).forEach(f => {
+    const quien = (f.relevo && f.relevo.toLowerCase() !== 'aún no hay') ? f.relevo : f.titular;
+    horas[quien] = (horas[quien] || 0) + horasEntre(f.horaInicio, f.horaFin);
+  });
+
+  const entH = Object.entries(horas).sort((a,b) => b[1] - a[1]);
+  const maxH = Math.max(1, ...entH.map(e => e[1]));
+  $('chartHoras').innerHTML = entH.length
+    ? entH.map(([k,v]) => barra(k, v, maxH, 'h')).join('')
+    : '<p style="color:var(--muted);font-size:14px">Sin horas registradas todavía.</p>';
+}
+
+/* =========================================================
+   Administración
+   ========================================================= */
+function renderAdmin(){
+  const ulP = $('listaPresAdmin');
+  ulP.innerHTML = presentadores.length
+    ? presentadores.map((n,i) =>
+        `<li><span>${esc(n)}</span>
+         <button onclick="renombrarPresentador(${i})" title="Renombrar">✎</button>
+         <button onclick="quitarPresentador(${i})" title="Quitar">✕</button></li>`).join('')
+    : '<li style="color:var(--muted);justify-content:center">Sin presentadores aún.</li>';
+
+  const ulG = $('listaProgAdmin');
+  ulG.innerHTML = programas.length
+    ? programas.map((n,i) =>
+        `<li><span>${esc(n)}</span>
+         <button onclick="renombrarPrograma(${i})" title="Renombrar">✎</button>
+         <button onclick="quitarPrograma(${i})" title="Quitar">✕</button></li>`).join('')
+    : '<li style="color:var(--muted);justify-content:center">Sin programas aún.</li>';
+}
+
+function renombrarPresentador(i){
+  const nuevo = prompt('Nuevo nombre:', presentadores[i]);
+  if(!nuevo || !nuevo.trim()) return;
+  const viejo = presentadores[i];
+  const limpio = nuevo.trim();
+  presentadores[i] = limpio;
+
+  fichas.forEach(f => {
+    if(f.titular === viejo) f.titular = limpio;
+    if(f.relevo === viejo) f.relevo = limpio;
+  });
+  guardar(); renderTodo();
+  aviso('Presentador renombrado y fichas actualizadas.', 'ok');
+}
+
+function quitarPresentador(i){
+  if(!confirm('¿Quitar este presentador de las sugerencias?')) return;
+  presentadores.splice(i,1);
+  guardar(); renderTodo();
+}
+
+function renombrarPrograma(i){
+  const nuevo = prompt('Nuevo nombre:', programas[i]);
+  if(!nuevo || !nuevo.trim()) return;
+  const viejo = programas[i];
+  const limpio = nuevo.trim();
+  programas[i] = limpio;
+
+  fichas.forEach(f => { if(f.programa === viejo) f.programa = limpio; });
+  guardar(); renderTodo();
+  aviso('Programa renombrado y fichas actualizadas.', 'ok');
+}
+
+function quitarPrograma(i){
+  if(!confirm('¿Quitar este programa de las sugerencias?')) return;
+  programas.splice(i,1);
+  guardar(); renderTodo();
+}
+
+$('btnAddPres').addEventListener('click', () => {
+  const v = $('nuevoPresentador').value.trim();
+  if(!v) return;
+  if(!presentadores.includes(v)) presentadores.push(v);
+  $('nuevoPresentador').value = '';
+  guardar(); renderTodo();
+});
+
+$('btnAddProg').addEventListener('click', () => {
+  const v = $('nuevoPrograma').value.trim();
+  if(!v) return;
+  if(!programas.includes(v)) programas.push(v);
+  $('nuevoPrograma').value = '';
+  guardar(); renderTodo();
+});
+
+$('nuevoPresentador').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); $('btnAddPres').click(); }
+});
+$('nuevoPrograma').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); $('btnAddProg').click(); }
+});
+
+function renderDatalists(){
+  $('listaPresentadores').innerHTML = presentadores.map(n =>
+    `<option value="${esc(n)}"></option>`).join('');
+  $('listaProgramas').innerHTML = programas.map(n =>
+    `<option value="${esc(n)}"></option>`).join('');
+}
+
+/* =========================================================
+   Exportar / Copias de seguridad / Borrar
+   ========================================================= */
+$('btnExport').addEventListener('click', () => {
+  const lista = fichasFiltradas();
+  if(!lista.length){ aviso('No hay fichas para exportar.'); return; }
+
+  const head = ['Fecha','Programa','Hora inicio','Hora fin','Titular','Relevo','Motivo','Observaciones','Estado'];
+  const filas = lista.map(f => [
+    f.fecha, f.programa, f.horaInicio, f.horaFin,
+    f.titular, f.relevo, f.motivo, f.observaciones, f.estado
+  ].map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(','));
+
+  const csv = '\uFEFF' + [head.join(','), ...filas].join('\n');
+  descargar(new Blob([csv], {type:'text/csv;charset=utf-8'}),
+            `relevos_onda_viva_${new Date().toISOString().slice(0,10)}.csv`);
+});
+
+$('btnBackup').addEventListener('click', () => {
+  const data = JSON.stringify({ fichas, presentadores, programas }, null, 2);
+  descargar(new Blob([data], {type:'application/json'}),
+            `copia_onda_viva_${new Date().toISOString().slice(0,10)}.json`);
+});
+
+$('btnRestore').addEventListener('click', () => $('fileRestore').click());
+
+$('fileRestore').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try{
+      const d = JSON.parse(ev.target.result);
+      if(Array.isArray(d.fichas)) fichas = d.fichas;
+      if(Array.isArray(d.presentadores)) presentadores = d.presentadores;
+      if(Array.isArray(d.programas)) programas = d.programas;
+      guardar(); renderTodo();
+      aviso('Copia de seguridad cargada.', 'ok');
+    }catch(err){
+      aviso('El archivo no es una copia de seguridad válida.');
+    }
+    e.target.value = '';
+  };
+  r.readAsText(file);
+});
+
+$('btnWipe').addEventListener('click', () => {
+  if(!confirm('Se eliminarán TODAS las fichas, presentadores y programas. ¿Continuar?')) return;
+  fichas = []; presentadores = []; programas = [];
+  localStorage.setItem(KEY_SEMILLA, '1');
+  guardar(); renderTodo();
+  aviso('Todos los datos fueron eliminados.', 'ok');
+});
+
+function descargar(blob, nombre){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+$('btnPrint').addEventListener('click', () => window.print());
+
+/* =========================================================
+   Inicio
+   ========================================================= */
+actualizarPreview();
+actualizarSugerenciaRelevo();
+renderTodo();
+
+const botonMenu = document.getElementById('botonMenu');
+const menuDesplegable = document.getElementById('menuDesplegable');
+
+if (botonMenu && menuDesplegable) {
+
+  botonMenu.addEventListener('click', function() {
+    const abierto = menuDesplegable.classList.toggle('abierto');
+
+    botonMenu.textContent = abierto ? '✕' : '☰';
+    botonMenu.setAttribute('aria-expanded', abierto);
+    botonMenu.setAttribute(
+      'aria-label',
+      abierto ? 'Cerrar menú' : 'Abrir menú'
+    );
+  });
+
+  menuDesplegable.querySelectorAll('a').forEach(function(enlace) {
+    enlace.addEventListener('click', function() {
+      menuDesplegable.classList.remove('abierto');
+      botonMenu.textContent = '☰';
+      botonMenu.setAttribute('aria-expanded', 'false');
+      botonMenu.setAttribute('aria-label', 'Abrir menú');
+    });
+  });
+
+}
+
+</script>
+</body>
+</html>
